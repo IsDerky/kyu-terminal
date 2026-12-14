@@ -3,7 +3,7 @@ import { create } from "zustand";
 import { type OpcionAgente, type Tarea } from "../nucleo";
 import { type TextoBloque } from "../bloques";
 import { type ImagenAdjunta } from "../imagenes";
-import { catalogoGuardado, prefsGuardadas, type Catalogo, type Comando, type Preferencias, type UsoContexto } from "../claudeOpciones";
+import { catalogosGuardados, claveCatalogo, prefsGuardadas, type Catalogo, type Comando, type Preferencias, type UsoContexto } from "../claudeOpciones";
 
 export type Entrada =
   | {
@@ -171,8 +171,8 @@ interface EstadoClaude {
   selecciones: Record<string, Seleccion>;
   /** Imágenes pegadas o soltadas para lo próximo que se escriba, por espacio. */
   imagenes: Record<string, ImagenAdjunta[]>;
-  /** Comandos y modelos de Claude Code (del último initialize). */
-  catalogo: Catalogo | null;
+  /** Comandos y modelos de Claude Code por cuenta (`claveCatalogo`), del último initialize. */
+  catalogos: Record<string, Catalogo>;
   /** Lo elegido la última vez: lo hereda cada conversación nueva. */
   prefs: Preferencias;
   /** Conversación con el desglose del contexto abierto (null = ninguna). */
@@ -249,7 +249,7 @@ export const useClaude = create<EstadoClaude>((set) => ({
   adjuntos: {},
   selecciones: {},
   imagenes: {},
-  catalogo: catalogoGuardado(),
+  catalogos: catalogosGuardados([null, prefsGuardadas().cuenta]),
   prefs: prefsGuardadas(),
   verContexto: null,
   borradores: {},
@@ -259,6 +259,9 @@ export const useClaude = create<EstadoClaude>((set) => ({
   sugerencias: true,
   quitarAviso: (id) => set((s) => ({ avisos: s.avisos.filter((a) => a.id !== id) })),
 }));
+
+/** Comandos y modelos de la cuenta de la conversación (null si aún no se han pedido). */
+export const catalogoDe = (s: Pick<EstadoClaude, "catalogos">, cuenta: string | null) => s.catalogos[claveCatalogo(cuenta)] ?? null;
 
 /** Espacio de una conversación («e3~2» → «e3»). */
 export const espacioDe = (cid: string) => cid.split("~")[0];

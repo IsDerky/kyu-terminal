@@ -7,6 +7,7 @@ import {
   nombreAgente,
   ponerAgente,
   cambiarCuenta,
+  catalogoDe,
   cambiarEsfuerzo,
   cambiarModelo,
   cambiarModo,
@@ -325,7 +326,7 @@ export function BarraOpciones({
   alArroba: () => void;
   alImagen: () => void;
 }) {
-  const catalogo = useClaude((s) => s.catalogo);
+  const catalogo = useClaude((s) => catalogoDe(s, c.cuenta));
   if (c.agente) return <BarraAgente espacio={espacio} c={c} alArroba={alArroba} alImagen={alImagen} />;
   const elegido = modeloDe(catalogo, c.eleccionModelo);
   const m = datosModo(c.modo);

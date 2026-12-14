@@ -1,7 +1,7 @@
 // Caja donde se escribe a Claude o al agente: menciones, comandos con /, adjuntos, imágenes y la cola.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowUp, Clock, ListPlus, Pencil, Square, X } from "lucide-react";
-import { añadirImagenes, nombreAgente, comandosDe, ARRASTRE_RUTA, mencionDe, enviar, parar, quitarAdjunto, quitarDeCola, quitarImagen, quitarSeleccion, sacarDeCola, responder, tomarBorrador, useClaude, type Conversacion, type EnCola } from "../lib/claude";
+import { añadirImagenes, nombreAgente, catalogoDe, comandosDe, ARRASTRE_RUTA, mencionDe, enviar, parar, quitarAdjunto, quitarDeCola, quitarImagen, quitarSeleccion, sacarDeCola, responder, tomarBorrador, useClaude, type Conversacion, type EnCola } from "../lib/claude";
 import { type Comando } from "../lib/claudeOpciones";
 import { AvisoLimite, BarraOpciones, filtrarComandos, MenuComandos } from "./ControlesClaude";
 import { TiraTareas } from "./Tareas";
@@ -117,7 +117,7 @@ export function CajaEntrada({
       el?.setSelectionRange(fin, fin);
     });
   };
-  const deClaude = useClaude((s) => s.catalogo?.commands ?? SIN_COMANDOS);
+  const deClaude = useClaude((s) => catalogoDe(s, c.cuenta)?.commands ?? SIN_COMANDOS);
   const lista = comandosDe(c, deClaude);
   const area = useRef<HTMLTextAreaElement>(null);
   const [elegido, setElegido] = useState(0);

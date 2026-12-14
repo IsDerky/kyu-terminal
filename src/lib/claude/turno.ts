@@ -189,7 +189,7 @@ export async function enviar(espacio: string, texto: string, deCola?: EnCola) {
       // del proceso de prueba de `cargarCatalogo`.
       if (!c.agente && !useClaude.getState().sugerencias) {
         void controlClaude<Catalogo>(id, { subtype: "initialize" })
-          .then(guardarCatalogoDe)
+          .then((r) => guardarCatalogoDe(r, c.cuenta))
           .then(() => refrescarContexto(espacio))
           .catch(() => {});
       }

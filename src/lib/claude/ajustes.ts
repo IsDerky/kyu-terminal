@@ -1,27 +1,34 @@
 // Modo, modelo, esfuerzo, catálogo de Claude Code y cuentas.
 import { abrirClaude, cerrarClaude, controlClaude, type ConfigVista } from "../nucleo";
 import { opcionPor } from "../agentes";
-import { catalogoGuardado, esfuerzos, guardarCatalogo, guardarPrefs, modeloDe, modosDisponibles, type Catalogo, type Preferencias } from "../claudeOpciones";
-import { useClaude, conversacion, siguienteId, cambiar, añadir } from "./estado";
+import { catalogoGuardado, claveCatalogo, esfuerzos, guardarCatalogo, guardarPrefs, modeloDe, modosDisponibles, type Catalogo, type Preferencias } from "../claudeOpciones";
+import { useClaude, conversacion, siguienteId, cambiar, añadir, catalogoDe } from "./estado";
 import { opcionesDe, cambiarOpcionAgente } from "./sitios";
 
-export function guardarCatalogoDe(r: Catalogo) {
+export function guardarCatalogoDe(r: Catalogo, cuenta: string | null) {
   if (!r?.models?.length) return;
-  guardarCatalogo(r);
-  useClaude.setState({ catalogo: catalogoGuardado() });
+  guardarCatalogo(r, cuenta);
+  const catalogo = catalogoGuardado(cuenta);
+  if (catalogo) useClaude.setState((s) => ({ catalogos: { ...s.catalogos, [claveCatalogo(cuenta)]: catalogo } }));
 }
 
-let probado = false;
+const probadas = new Set<string>();
 
-/** Una vez por sesión de Kyu, arranca Claude un momento solo para pedirle comandos y modelos (no
- *  gasta tokens): el guardado puede ser de una versión anterior de Claude Code. */
-export async function cargarCatalogo(carpeta: string | null) {
-  if (probado) return;
-  probado = true;
+/** Una vez por sesión de Kyu y cuenta, arranca Claude un momento solo para pedirle comandos y
+ *  modelos (no gasta tokens): el guardado puede ser de una versión anterior de Claude Code, y cada
+ *  cuenta ofrece los suyos. */
+export async function cargarCatalogo(carpeta: string | null, cuenta: string | null) {
+  const clave = claveCatalogo(cuenta);
+  if (probadas.has(clave)) return;
+  probadas.add(clave);
+  const guardado = catalogoGuardado(cuenta);
+  if (guardado && !useClaude.getState().catalogos[clave]) {
+    useClaude.setState((s) => ({ catalogos: { ...s.catalogos, [clave]: guardado } }));
+  }
   let id: number | null = null;
   try {
-    id = await abrirClaude(carpeta, {}, () => {});
-    guardarCatalogoDe(await controlClaude<Catalogo>(id, { subtype: "initialize" }));
+    id = await abrirClaude(carpeta, { cuenta }, () => {});
+    guardarCatalogoDe(await controlClaude<Catalogo>(id, { subtype: "initialize" }), cuenta);
   } catch {
     // Sin catálogo los menús salen con lo mínimo.
   } finally {
@@ -59,7 +66,7 @@ export function siguienteModo(espacio: string) {
     void cambiarOpcionAgente(espacio, o.id, o.valores[(i + 1) % o.valores.length].valor);
     return;
   }
-  const lista = modosDisponibles(modeloDe(useClaude.getState().catalogo, c.eleccionModelo));
+  const lista = modosDisponibles(modeloDe(catalogoDe(useClaude.getState(), c.cuenta), c.eleccionModelo));
   const i = lista.findIndex((m) => m.id === c.modo);
   void cambiarModo(espacio, lista[(i + 1) % lista.length].id);
 }
@@ -67,7 +74,7 @@ export function siguienteModo(espacio: string) {
 export async function cambiarModelo(espacio: string, modelo: string | null) {
   const c = conversacion(espacio);
   // Si el modelo nuevo no admite el esfuerzo elegido, se vuelve al predeterminado.
-  const niveles = esfuerzos(modeloDe(useClaude.getState().catalogo, modelo));
+  const niveles = esfuerzos(modeloDe(catalogoDe(useClaude.getState(), c.cuenta), modelo));
   const esfuerzo = c.esfuerzo && niveles.includes(c.esfuerzo) ? c.esfuerzo : null;
   cambiar(espacio, () => ({ eleccionModelo: modelo, esfuerzo }));
   recordar({ modelo, esfuerzo });

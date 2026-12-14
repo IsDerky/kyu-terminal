@@ -57,10 +57,25 @@ function leer<T>(clave: string): T | null {
   }
 }
 
-export const catalogoGuardado = () => leer<Catalogo>(CLAVE_CATALOGO);
+/** Cada cuenta tiene sus modelos (una sin suscripción activa no ofrece Opus). La de siempre
+ *  (null) conserva la clave de antes. */
+export const claveCatalogo = (cuenta: string | null) => cuenta ?? "";
+const claveGuardado = (cuenta: string | null) => (cuenta ? `${CLAVE_CATALOGO}:${cuenta}` : CLAVE_CATALOGO);
 
-export function guardarCatalogo(c: Catalogo) {
-  localStorage.setItem(CLAVE_CATALOGO, JSON.stringify({ commands: c.commands ?? [], models: c.models ?? [] }));
+export const catalogoGuardado = (cuenta: string | null) => leer<Catalogo>(claveGuardado(cuenta));
+
+export function guardarCatalogo(c: Catalogo, cuenta: string | null) {
+  localStorage.setItem(claveGuardado(cuenta), JSON.stringify({ commands: c.commands ?? [], models: c.models ?? [] }));
+}
+
+/** Los catálogos guardados de esas cuentas, para arrancar con algo en los menús. */
+export function catalogosGuardados(cuentas: (string | null)[]): Record<string, Catalogo> {
+  const r: Record<string, Catalogo> = {};
+  for (const cuenta of cuentas) {
+    const c = catalogoGuardado(cuenta);
+    if (c) r[claveCatalogo(cuenta)] = c;
+  }
+  return r;
 }
 
 export const prefsGuardadas = (): Preferencias => ({ modelo: null, modo: "default", esfuerzo: null, cuenta: null, ...leer<Preferencias>(CLAVE_PREFS) });

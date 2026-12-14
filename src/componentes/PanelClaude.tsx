@@ -57,11 +57,11 @@ export default function PanelClaude({
   const permiso = pendiente(conv);
   const ocupado = c.estado === "arrancando" || c.estado === "pensando";
 
-  // La primera vez que se abre, comandos y modelos para los menús.
+  // Comandos y modelos para los menús, de la cuenta elegida (cada una ofrece los suyos).
   useEffect(() => {
-    void cargarCatalogo(carpetaFoco);
+    if (!c.agente) void cargarCatalogo(carpetaFoco, c.cuenta);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [c.agente, c.cuenta]);
 
   // Con el foco en su panel pasa a ser «la última»: ahí van Ctrl+Mayús+C, Alt+K y compañía.
   useEffect(() => {
